@@ -196,8 +196,8 @@ export function mountGame(root: HTMLElement) {
     if (status === 'menu') {
       overlay.innerHTML = `
         <div class="mario-ov-box wide">
-          <h1 class="mario-title">SUPER MARIO</h1>
-          <p class="mario-sub">A Canvas Platformer Adventure</p>
+          <h1 class="mario-title">SUPER MARIO: NIGHTFALL</h1>
+          <p class="mario-sub">Adult Arcade Edition</p>
           <div class="mario-controls">
             <div class="mario-ctrl-title">CONTROLS</div>
             <div>← → / A D — Move</div>
@@ -223,7 +223,7 @@ export function mountGame(root: HTMLElement) {
       if (isFinalWin) {
         overlay.innerHTML = `
           <div class="mario-ov-box">
-            <h2 class="mario-gold">🏆 YOU WIN! 🏆</h2>
+            <h2 class="mario-gold">NIGHTFALL CLEARED</h2>
             <p class="mario-lg">Thank you for playing!</p>
             <p>Final Score: <b style="color:#fbbf24">${score}</b></p>
             <p>Coins Collected: <b style="color:#fbbf24">${coins}</b></p>

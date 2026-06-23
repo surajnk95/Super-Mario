@@ -313,7 +313,7 @@ export default function MarioGame() {
       </div>
 
       {/* Game canvas */}
-      <div className="relative rounded-lg overflow-hidden shadow-2xl border-4 border-amber-700" style={{ background: '#5c94fc' }}>
+      <div className="mario-canvas-wrap relative rounded-lg overflow-hidden shadow-2xl border-4 border-red-900" style={{ background: '#5c94fc' }}>
         <canvas
           ref={canvasRef}
           width={VIEW_W}
@@ -327,9 +327,9 @@ export default function MarioGame() {
           <Overlay>
             <div className="text-center px-6 py-8 max-w-xl">
               <h1 className="text-5xl sm:text-6xl font-black text-red-600 drop-shadow-[3px_3px_0_#000] tracking-tight mb-2">
-                SUPER MARIO
+                SUPER MARIO: NIGHTFALL
               </h1>
-              <p className="text-amber-300 text-lg font-mono mb-6">A Canvas Platformer Adventure</p>
+              <p className="text-red-200 text-lg font-mono mb-6">Adult Arcade Edition</p>
               <div className="bg-black/70 rounded-lg p-4 mb-6 text-left text-white font-mono text-sm space-y-1">
                 <div className="font-bold text-amber-400 mb-2">CONTROLS</div>
                 <div>← → / A D — Move</div>
@@ -385,7 +385,7 @@ export default function MarioGame() {
             <div className="text-center px-6">
               {isFinalWin ? (
                 <>
-                  <h2 className="text-5xl font-black text-amber-400 drop-shadow-[3px_3px_0_#000] mb-3">🏆 YOU WIN! 🏆</h2>
+                  <h2 className="text-5xl font-black text-amber-400 drop-shadow-[3px_3px_0_#000] mb-3">NIGHTFALL CLEARED</h2>
                   <p className="text-white font-mono mb-1 text-lg">Thank you for playing!</p>
                   <p className="text-white font-mono mb-1">Final Score: <span className="text-amber-400 font-bold">{score}</span></p>
                   <p className="text-white font-mono mb-6">Coins Collected: <span className="text-amber-400 font-bold">{coins}</span></p>

@@ -299,6 +299,12 @@ function emitParticles(state: GameState, x: number, y: number, count: number, co
   }
 }
 
+function emitImpactSplash(state: GameState, x: number, y: number, heavy = false) {
+  emitParticles(state, x, y, heavy ? 18 : 12, '#b91c1c', heavy ? 320 : 240, 900, heavy ? 5 : 4);
+  emitParticles(state, x, y, heavy ? 10 : 6, '#f97316', heavy ? 220 : 160, 700, 3);
+  floatText(state, x, y - 12, heavy ? 'IMPACT!' : 'HIT!', '#ef4444');
+}
+
 function floatText(state: GameState, x: number, y: number, text: string, color = '#ffffff') {
   state.floatingTexts.push({ x, y, text, life: 1, color });
 }
@@ -339,6 +345,7 @@ function powerUpPlayer(state: GameState) {
 // Player takes damage
 function damagePlayer(state: GameState) {
   if (state.player.invincibleTimer > 0 || state.player.starTimer > 0) return;
+  emitImpactSplash(state, state.player.x + state.player.w / 2, state.player.y + state.player.h / 2, false);
   if (state.player.big) {
     state.player.big = false;
     state.player.w = PLAYER_W_SMALL;
@@ -359,6 +366,7 @@ function killPlayer(state: GameState, reason: string = 'unknown') {
   state.player.deathTimer = 2.5;
   state.status = 'dead';
   (state as any).killReason = reason;
+  emitImpactSplash(state, state.player.x + state.player.w / 2, state.player.y + state.player.h / 2, true);
   audio.play('death');
   audio.stopMusic();
 }
@@ -921,6 +929,7 @@ function handlePlayerEnemyCollision(state: GameState, e: Enemy) {
 }
 
 function killEnemy(state: GameState, e: Enemy, fromStar: boolean) {
+  emitImpactSplash(state, e.x + e.w / 2, e.y + e.h / 2, fromStar);
   if (e.type === 'goomba') {
     e.squashed = true;
     e.squashTimer = 0.5;
