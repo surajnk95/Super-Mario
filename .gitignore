@@ -1,0 +1,66 @@
+# Dependencies
+node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Next.js
+/.next/
+/out/
+
+# Build outputs
+/build
+/dist
+electron-app/build
+electron-app/dist
+download/*.AppImage
+download/*.deb
+download/*.exe
+download/*.dmg
+download/*.zip
+
+# Misc
+.DS_Store
+*.pem
+*.log
+dev.log
+dev.out.log
+server.log
+
+# Env files
+.env*
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Local config
+local-*
+.claude
+.z-ai-config
+prompt
+
+# Skills directory (internal)
+/skills/
+
+# Sandbox tooling
+.zscripts/
+Caddyfile
+
+# Database
+db/*.db
+db/*.db-journal
+
+# Downloaded packages (not source)
+*.deb
+*.rpm
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo

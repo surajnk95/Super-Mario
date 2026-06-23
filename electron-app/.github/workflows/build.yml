@@ -1,0 +1,61 @@
+name: Build Desktop Apps
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build for ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            artifact_name: SuperMario-1.0.0-Linux.AppImage
+            artifact_glob: dist/*.AppImage
+          - os: windows-latest
+            platform: win
+            artifact_name: SuperMario-Setup-1.0.0.exe
+            artifact_glob: dist/*.exe
+          - os: macos-latest
+            platform: mac
+            artifact_name: SuperMario-1.0.0.dmg
+            artifact_glob: dist/*.dmg
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        working-directory: electron-app
+        run: bun install
+
+      - name: Build & package
+        working-directory: electron-app
+        run: bun run dist:${{ matrix.platform }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuperMario-${{ matrix.platform }}
+          path: electron-app/${{ matrix.artifact_glob }}
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: electron-app/${{ matrix.artifact_glob }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

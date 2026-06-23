@@ -1,0 +1,95 @@
+{
+  "name": "super-mario",
+  "version": "1.0.0",
+  "description": "A fan-made Super Mario-style platformer game built with Electron and HTML5 Canvas.",
+  "main": "build/electron-main.js",
+  "author": "Z.ai",
+  "license": "MIT",
+  "homepage": "https://chat.z.ai",
+  "scripts": {
+    "build": "bun run scripts/build.ts",
+    "start": "electron .",
+    "dist": "bun run build && electron-builder",
+    "dist:win": "bun run build && electron-builder --win",
+    "dist:mac": "bun run build && electron-builder --mac",
+    "dist:linux": "bun run build && electron-builder --linux",
+    "dist:all": "bun run build && electron-builder --win --mac --linux"
+  },
+  "devDependencies": {
+    "canvas": "^3.2.3",
+    "electron": "42.4.1",
+    "electron-builder": "26.15.3",
+    "esbuild": "0.28.1"
+  },
+  "build": {
+    "appId": "com.zai.supermario",
+    "productName": "Super Mario",
+    "copyright": "Copyright © 2026 Z.ai. Fan-made tribute.",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "build/**/*",
+      "package.json"
+    ],
+    "icon": "build/icon.png",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "SuperMario-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Super Mario"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        }
+      ],
+      "category": "public.app-category.games",
+      "artifactName": "SuperMario-${version}.${ext}"
+    },
+    "dmg": {
+      "title": "Super Mario ${version}",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        },
+        {
+          "target": "deb",
+          "arch": ["x64"]
+        }
+      ],
+      "category": "Game",
+      "maintainer": "Z.ai",
+      "artifactName": "SuperMario-${version}.${ext}"
+    }
+  }
+}
