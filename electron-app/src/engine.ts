@@ -359,7 +359,6 @@ function killPlayer(state: GameState, reason: string = 'unknown') {
   state.player.deathTimer = 2.5;
   state.status = 'dead';
   (state as any).killReason = reason;
-  console.log('[Mario] Player killed:', reason, 'at x=', state.player.x, 'y=', state.player.y);
   audio.play('death');
   audio.stopMusic();
 }
@@ -899,7 +898,6 @@ function popBlockContent(state: GameState, b: Block) {
 
 function handlePlayerEnemyCollision(state: GameState, e: Enemy) {
   const p = state.player;
-  console.log('[Mario] Enemy collision:', e.type, 'at x=', e.x, 'y=', e.y, 'player at x=', p.x, 'y=', p.y, 'vy=', p.vy);
   if (p.starTimer > 0) {
     killEnemy(state, e, true);
     return;

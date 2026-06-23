@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { GameState, GameStatus } from './types';
 import { VIEW_W, VIEW_H, STARTING_LIVES } from './constants';
 import { LEVELS } from './levels';
-import { createInitialState, update, resetPlayer, getStartLives } from './engine';
+import { createInitialState, update } from './engine';
 import { render } from './renderer';
 import { audio } from './audio';
 
@@ -17,6 +17,7 @@ interface InputState {
 }
 
 export default function MarioGame() {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef<GameState | null>(null);
   const inputRef = useRef<InputState>({ left: false, right: false, jump: false, run: false, jumpPressed: false });
@@ -31,6 +32,8 @@ export default function MarioGame() {
   const [world, setWorld] = useState(LEVELS[0].name);
   const [muted, setMuted] = useState(false);
   const [levelIndex, setLevelIndex] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreenFallback, setIsFullscreenFallback] = useState(false);
 
   // Sync UI state from game state
   const syncUI = useCallback(() => {
@@ -78,11 +81,42 @@ export default function MarioGame() {
     syncUI();
   }, [syncUI]);
 
+  const restartLevel = useCallback(() => {
+    const s = stateRef.current;
+    if (!s || s.status === 'menu' || s.status === 'gameover') {
+      restartGame();
+      return;
+    }
+    audio.init();
+    audio.resume();
+    const ns = createInitialState(LEVELS[s.levelIndex], s.levelIndex, s.lives, s.score, s.coinCount);
+    stateRef.current = ns;
+    audio.startMusic();
+    syncUI();
+  }, [restartGame, syncUI]);
+
   const toggleMute = useCallback(() => {
     const m = !muted;
     setMuted(m);
     audio.setMuted(m);
   }, [muted]);
+
+  const toggleFullscreen = useCallback(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    if (document.fullscreenElement || root.classList.contains('mario-fullscreen-fallback')) {
+      root.classList.remove('mario-fullscreen-fallback');
+      setIsFullscreenFallback(false);
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } else {
+      root.requestFullscreen().catch(() => {
+        root.classList.add('mario-fullscreen-fallback');
+        setIsFullscreenFallback(true);
+      });
+    }
+  }, []);
 
   const togglePause = useCallback(() => {
     const s = stateRef.current;
@@ -95,27 +129,25 @@ export default function MarioGame() {
     }
   }, []);
 
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(document.fullscreenElement === rootRef.current);
+      if (document.fullscreenElement) {
+        rootRef.current?.classList.remove('mario-fullscreen-fallback');
+        setIsFullscreenFallback(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    onFullscreenChange();
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
   // Main game loop
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-
-    // Expose debug access
-    (window as any).__mario = {
-      getState: () => stateRef.current,
-      getInput: () => inputRef.current,
-      pressKey: (key: 'left' | 'right' | 'jump' | 'run', duration: number) => {
-        if (key === 'jump' && !inputRef.current.jump) {
-          inputRef.current.jumpPressed = true;
-        }
-        inputRef.current[key] = true;
-        setTimeout(() => {
-          inputRef.current[key] = false;
-        }, duration);
-      },
-    };
 
     let frameCount = 0;
     const loop = (t: number) => {
@@ -159,7 +191,7 @@ export default function MarioGame() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
-      if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'a', 'd', 'w', 's', 'z', 'x', 'shift', 'p', 'm'].includes(key)) {
+      if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'a', 'd', 'w', 's', 'z', 'x', 'shift', 'p', 'm', 'r', 'f'].includes(key)) {
         e.preventDefault();
       }
       if (key === 'arrowleft' || key === 'a') inputRef.current.left = true;
@@ -171,6 +203,8 @@ export default function MarioGame() {
       if (key === 'shift' || key === 'x') inputRef.current.run = true;
       if (key === 'p') togglePause();
       if (key === 'm') toggleMute();
+      if (key === 'r') restartLevel();
+      if (key === 'f') toggleFullscreen();
       // Enter to start / continue
       if (key === 'enter') {
         const s = stateRef.current;
@@ -197,7 +231,7 @@ export default function MarioGame() {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [startGame, restartGame, togglePause, toggleMute]);
+  }, [startGame, restartGame, restartLevel, toggleFullscreen, togglePause, toggleMute]);
 
   // Touch / button controls for mobile
   const setBtn = (key: 'left' | 'right' | 'jump' | 'run', value: boolean) => {
@@ -213,7 +247,15 @@ export default function MarioGame() {
   const showNextLevelBtn = status === 'won' && levelIndex < LEVELS.length - 1;
 
   return (
-    <div className="relative w-full max-w-[900px] mx-auto" style={{ touchAction: 'none' }}>
+    <div
+      ref={rootRef}
+      className="mario-game-root relative mx-auto"
+      style={{
+        touchAction: 'none',
+        width: 'min(calc(100vw - 16px), calc((100vh - 96px) * 5 / 3), 1320px)',
+        maxWidth: 'none',
+      }}
+    >
       {/* HUD */}
       <div className="mb-3 flex items-center justify-between gap-3 text-sm font-mono select-none">
         <div className="flex items-center gap-4 flex-wrap">
@@ -240,6 +282,13 @@ export default function MarioGame() {
         </div>
         <div className="flex items-center gap-2">
           <button
+            onClick={restartLevel}
+            className="px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-600 text-black text-xs font-bold transition-colors"
+            aria-label="Restart level"
+          >
+            RESTART
+          </button>
+          <button
             onClick={togglePause}
             className="px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-600 text-black text-xs font-bold transition-colors"
             aria-label="Pause"
@@ -252,6 +301,13 @@ export default function MarioGame() {
             aria-label="Mute"
           >
             {muted ? '🔇' : '🔊'}
+          </button>
+          <button
+            onClick={toggleFullscreen}
+            className="px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-600 text-black text-xs font-bold transition-colors"
+            aria-label="Fullscreen"
+          >
+            {isFullscreen || isFullscreenFallback ? 'EXIT' : 'FULL'}
           </button>
         </div>
       </div>
@@ -279,7 +335,7 @@ export default function MarioGame() {
                 <div>← → / A D — Move</div>
                 <div>↑ / W / Space / Z — Jump (hold for higher)</div>
                 <div>Shift / X — Run</div>
-                <div>P — Pause · M — Mute</div>
+                <div>P — Pause · M — Mute · R — Restart · F — Fullscreen</div>
                 <div className="mt-2 text-amber-300">📱 Touch controls appear on mobile</div>
               </div>
               <button
@@ -378,7 +434,7 @@ export default function MarioGame() {
       </div>
 
       {/* Mobile / touch controls */}
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:hidden select-none">
+      <div className="mario-touch-react mt-4 grid grid-cols-2 gap-3 sm:hidden select-none">
         <div className="flex gap-2 justify-start">
           <TouchBtn label="◀" onDown={() => setBtn('left', true)} onUp={() => setBtn('left', false)} />
           <TouchBtn label="▶" onDown={() => setBtn('right', true)} onUp={() => setBtn('right', false)} />
@@ -391,7 +447,7 @@ export default function MarioGame() {
 
       {/* Desktop hint */}
       <div className="mt-3 hidden sm:block text-center text-xs text-muted-foreground font-mono">
-        Arrow keys to move · Space/Up to jump · Shift to run · P to pause · M to mute
+        Arrow keys to move · Space/Up to jump · Shift to run · P pause · M mute · R restart · F fullscreen
       </div>
     </div>
   );
@@ -429,6 +485,7 @@ function TouchBtn({
       onPointerLeave={() => onUp()}
       onPointerCancel={() => onUp()}
       className={`${small ? 'w-20 h-14 text-xs' : 'w-16 h-16 text-2xl'} bg-amber-500/90 active:bg-amber-600 text-black font-black rounded-lg shadow-lg flex items-center justify-center select-none touch-none`}
+      data-small={small ? 'true' : undefined}
     >
       {label}
     </button>

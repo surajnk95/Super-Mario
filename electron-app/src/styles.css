@@ -13,18 +13,33 @@ html, body {
 }
 body {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   min-height: 100vh;
-  padding: 16px;
+  padding: 8px;
 }
 .mario-root {
-  width: 100%;
-  max-width: 900px;
+  width: min(calc(100vw - 16px), calc((100vh - 96px) * 5 / 3), 1320px);
+  max-width: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   touch-action: none;
+}
+.mario-root:fullscreen,
+.mario-root.mario-fullscreen-fallback {
+  width: min(100vw, calc((100vh - 88px) * 5 / 3), 1600px);
+  justify-content: center;
+  padding: 8px;
+  background: linear-gradient(to bottom, #0369a1 0%, #0ea5e9 50%, #fcd34d 100%);
+}
+.mario-root.mario-fullscreen-fallback {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  height: 100vh;
+  transform: translateX(-50%);
+  z-index: 9999;
 }
 .mario-hud {
   display: flex;
@@ -173,6 +188,39 @@ body {
   opacity: 0.75;
 }
 @media (max-width: 640px) {
+  body { padding: 6px; }
+  .mario-root {
+    width: min(calc(100vw - 12px), calc((100vh - 178px) * 5 / 3));
+  }
   .mario-touch { display: grid; }
+  .mario-hint { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  body { padding: 4px; }
+  .mario-root {
+    width: min(calc(100vw - 8px), calc((100vh - 122px) * 5 / 3));
+    gap: 4px;
+  }
+  .mario-hud {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .mario-hud-item { padding: 4px 8px; }
+  .mario-hud-item .lbl { font-size: 8px; }
+  .mario-hud-item .val { font-size: 12px; }
+  .mario-btn { padding: 4px 8px; font-size: 10px; }
+  .mario-touch {
+    display: grid;
+    gap: 6px;
+  }
+  .mario-tbtn {
+    width: 52px;
+    height: 44px;
+    font-size: 18px;
+  }
+  .mario-tbtn.small {
+    width: 64px;
+    font-size: 10px;
+  }
   .mario-hint { display: none; }
 }

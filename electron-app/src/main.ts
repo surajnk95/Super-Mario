@@ -3,7 +3,7 @@
 import { GameState, GameStatus } from './types';
 import { VIEW_W, VIEW_H, STARTING_LIVES } from './constants';
 import { LEVELS } from './levels';
-import { createInitialState, update, resetPlayer } from './engine';
+import { createInitialState, update } from './engine';
 import { render as renderCanvas } from './game-renderer';
 import { audio } from './audio';
 
@@ -25,8 +25,10 @@ export function mountGame(root: HTMLElement) {
         <div class="mario-hud-item"><span class="lbl">TIME</span><span class="val" data-time>300</span></div>
         <div class="mario-hud-item"><span class="lbl">LIVES</span><span class="val" data-lives>×3</span></div>
         <div class="mario-hud-spacer"></div>
+        <button class="mario-btn" data-restart>RESTART</button>
         <button class="mario-btn" data-pause>PAUSE</button>
         <button class="mario-btn" data-mute>🔊</button>
+        <button class="mario-btn" data-fullscreen>FULL</button>
       </div>
       <div class="mario-canvas-wrap">
         <canvas width="${VIEW_W}" height="${VIEW_H}" data-canvas></canvas>
@@ -42,7 +44,7 @@ export function mountGame(root: HTMLElement) {
           <button class="mario-tbtn" data-tbtn="jump">JUMP</button>
         </div>
       </div>
-      <div class="mario-hint">Arrow keys to move · Space/Up to jump · Shift to run · P to pause · M to mute</div>
+      <div class="mario-hint">Arrow keys to move · Space/Up to jump · Shift to run · P pause · M mute · R restart · F fullscreen</div>
     </div>
   `;
 
@@ -54,8 +56,10 @@ export function mountGame(root: HTMLElement) {
   const worldEl = root.querySelector<HTMLElement>('[data-world]')!;
   const timeEl = root.querySelector<HTMLElement>('[data-time]')!;
   const livesEl = root.querySelector<HTMLElement>('[data-lives]')!;
+  const restartBtn = root.querySelector<HTMLButtonElement>('[data-restart]')!;
   const pauseBtn = root.querySelector<HTMLButtonElement>('[data-pause]')!;
   const muteBtn = root.querySelector<HTMLButtonElement>('[data-mute]')!;
+  const fullscreenBtn = root.querySelector<HTMLButtonElement>('[data-fullscreen]')!;
 
   const stateRef: { current: GameState | null } = { current: null };
   const input: InputState = { left: false, right: false, jump: false, run: false, jumpPressed: false };
@@ -97,6 +101,19 @@ export function mountGame(root: HTMLElement) {
     syncUI();
   };
 
+  const restartLevel = () => {
+    const s = stateRef.current;
+    if (!s || s.status === 'menu' || s.status === 'gameover') {
+      restartGame();
+      return;
+    }
+    audio.init();
+    audio.resume();
+    stateRef.current = createInitialState(LEVELS[s.levelIndex], s.levelIndex, s.lives, s.score, s.coinCount);
+    audio.startMusic();
+    syncUI();
+  };
+
   const nextLevel = () => {
     const s = stateRef.current;
     if (!s) return;
@@ -121,8 +138,35 @@ export function mountGame(root: HTMLElement) {
     muteBtn.textContent = muted ? '🔇' : '🔊';
   };
 
+  const toggleFullscreen = () => {
+    const gameRoot = root.querySelector<HTMLElement>('.mario-root');
+    if (!gameRoot) return;
+    if (document.fullscreenElement || gameRoot.classList.contains('mario-fullscreen-fallback')) {
+      gameRoot.classList.remove('mario-fullscreen-fallback');
+      fullscreenBtn.textContent = 'FULL';
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } else {
+      gameRoot.requestFullscreen().catch(() => {
+        gameRoot.classList.add('mario-fullscreen-fallback');
+        fullscreenBtn.textContent = 'EXIT';
+      });
+    }
+  };
+
+  const onFullscreenChange = () => {
+    fullscreenBtn.textContent = document.fullscreenElement ? 'EXIT' : 'FULL';
+    if (document.fullscreenElement) {
+      root.querySelector<HTMLElement>('.mario-root')?.classList.remove('mario-fullscreen-fallback');
+    }
+  };
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+
+  restartBtn.addEventListener('click', restartLevel);
   pauseBtn.addEventListener('click', togglePause);
   muteBtn.addEventListener('click', toggleMute);
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
 
   const renderOverlay = () => {
     const s = stateRef.current;
@@ -159,7 +203,7 @@ export function mountGame(root: HTMLElement) {
             <div>← → / A D — Move</div>
             <div>↑ / W / Space / Z — Jump (hold for higher)</div>
             <div>Shift / X — Run</div>
-            <div>P — Pause · M — Mute</div>
+            <div>P — Pause · M — Mute · R — Restart · F — Fullscreen</div>
           </div>
           <button class="mario-cta" data-action="start">▶ START GAME</button>
           <p class="mario-tip">or press ENTER</p>
@@ -210,7 +254,7 @@ export function mountGame(root: HTMLElement) {
   // Keyboard
   const down = (e: KeyboardEvent) => {
     const key = e.key.toLowerCase();
-    if (['arrowleft','arrowright','arrowup','arrowdown',' ','a','d','w','s','z','x','shift','p','m'].includes(key)) e.preventDefault();
+    if (['arrowleft','arrowright','arrowup','arrowdown',' ','a','d','w','s','z','x','shift','p','m','r','f'].includes(key)) e.preventDefault();
     if (key === 'arrowleft' || key === 'a') input.left = true;
     if (key === 'arrowright' || key === 'd') input.right = true;
     if (key === 'arrowup' || key === 'w' || key === ' ' || key === 'z') {
@@ -220,6 +264,8 @@ export function mountGame(root: HTMLElement) {
     if (key === 'shift' || key === 'x') input.run = true;
     if (key === 'p') togglePause();
     if (key === 'm') toggleMute();
+    if (key === 'r') restartLevel();
+    if (key === 'f') toggleFullscreen();
     if (key === 'enter') {
       const s = stateRef.current;
       if (!s || s.status === 'menu') startGame();
@@ -305,6 +351,7 @@ export function mountGame(root: HTMLElement) {
 
   return () => {
     if (rafId) cancelAnimationFrame(rafId);
+    document.removeEventListener('fullscreenchange', onFullscreenChange);
     window.removeEventListener('keydown', down);
     window.removeEventListener('keyup', up);
   };
